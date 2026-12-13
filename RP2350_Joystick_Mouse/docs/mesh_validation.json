@@ -1,0 +1,26 @@
+[
+  {
+    "file": "joystick_case_left.stl",
+    "watertight": true,
+    "winding_consistent": true,
+    "connected_components": 1,
+    "volume_mm3": 3061.4556046485545,
+    "extents_mm": [
+      21.5,
+      29.149990000000003,
+      16.199999427795
+    ]
+  },
+  {
+    "file": "joystick_case_right.stl",
+    "watertight": true,
+    "winding_consistent": true,
+    "connected_components": 1,
+    "volume_mm3": 2821.001494382445,
+    "extents_mm": [
+      16.35,
+      29.149990000000003,
+      16.199999427795
+    ]
+  }
+]
