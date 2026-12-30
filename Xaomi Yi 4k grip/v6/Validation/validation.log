@@ -1,0 +1,30 @@
+Yi4K_QGrip_v6_Screw volume 11412.937419416909 print extents [50.         62.29981995 77.63307943]
+assembled bounds [[-20.84221901 -17.39999924 -27.85      ]
+ [ 64.20000357  20.60000099  22.15      ]]
+camera 0.0
+lens 0.0
+LCD 0.0
+shutter 0.0
+LED 0.0
+battery_sweep_clearance 0.0
+screw_nominal_pass 0.0
+latch_slot 0.0
+USB_space 0.0
+screw_axis 0.0
+lid swept box max overlap 0.0
+washer full annular contact
+grip support plane -22.36110458960915
+grip support plane -14.36110458960838
+partition z limits [-18.7, 22.15]
+LED z limits [-22.82143, -1.0, 2.0, 22.12143]
+screw center []
+partition z limits [-14.2, 22.15]
+LED z limits [-22.70194, -1.0, 0.8, 22.00194]
+screw center []
+tripod bore [46.0, 47.60000000000003, 54.6, 58.0]
+tripod bore [46.0, 47.60000000000003, 54.6, 58.0]
+contact area on bottom flat 19.32308037791018
+stl triangles 226660 3mf triangles 226660
+minimum lens-mouth height 23.101940917968754
+mass estimate g 14.318
+PASS
