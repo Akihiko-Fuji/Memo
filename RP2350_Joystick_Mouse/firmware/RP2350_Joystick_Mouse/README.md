@@ -1,10 +1,22 @@
-# RP2350 ジョイスティックマウス v0.4
+# RP2350 ジョイスティックマウス v0.5
 
-従来のマウス操作感を維持しつつ、中心ドリフトの補正、クリック、縦横スクロールを追加した版です。元のスケッチは変更していません。
+**R36S（640×480）向けの速度が初期設定です。** v0.4の中心ドリフト補正、クリック、縦横スクロールはそのまま使えます。
+
+## カーソル速度
+
+画面の横幅比（640 / 1920）に合わせて、カーソルとドラッグの移動量を従来の約1/3にしました。斜めに倒したときの方向を保つため、縦横に同じ倍率を使います。微小な移動量は小数部分を次回に繰り越します。
+
+| 用途 | スケッチの `POINTER_SCALE` | 全倒し時の目安（HIDカウント/秒） |
+|---|---|---:|
+| R36S（初期値） | `640.0f / 1920.0f` | 208 |
+| さらに遅くする | `0.25f` | 156 |
+| Full HD（v0.4と同じ） | `1.0f` | 625 |
+
+解像度の自動判定はありません。調整する場合は `.ino` 冒頭の `POINTER_SCALE` を変更して再書き込みします。数値は8ms周期で送信できた場合の平均です。実際の移動距離はOS側のポインター速度や加速設定にも依存します。
 
 ## Arduino IDE
 
-1. ZIPを展開し、`RP2350_Joystick_Mouse_v04/RP2350_Joystick_Mouse_v04.ino` を開きます。2つのヘッダは同じフォルダーに置いたままにしてください。
+1. このフォルダーの [RP2350_Joystick_Mouse.ino](RP2350_Joystick_Mouse.ino) を開きます。`Controls.h` と `DriftTracker.h` は同じフォルダーに置いてください。
 2. Earle Philhower の **Arduino-Pico** コアで **Seeed Studio XIAO RP2350**、 **USB Stack → Pico SDK** を選択します。**Adafruit TinyUSB** はこの版の対象外です。外部の Mouse ライブラリの追加は不要です。
 3. 書き込み後、電源投入・USB接続から約1秒間はスティックを中立のままにしてください。起動時の中心合わせは旧版と同じです。不安定と判定された場合は出力を開始しないので、手を離して再起動します。
 
@@ -32,8 +44,10 @@ D6を押している間はカーソルが移動しません。スティックを
 - シリアルモニタ（115200）の `X/Y` が現在値、`CX/CY` が中心値です。
 
 ## 検証
-Arduino-Pico 6.5.0、Seeed XIAO RP2350、Pico SDK 構成でコンパイル済みです。USB接続・スイッチや実機での動作は未検証です。
+v0.4はArduino-Pico 6.5.0、Seeed XIAO RP2350、Pico SDK構成でコンパイル済みです。v0.5はデスクトップでの模擬試験まで実施し、ボード向けビルドとR36S実機での操作感は未確認です。
 
-`tests/run.sh` はデスクトップ用のC++テストです。模擬ADC・GPIO・USBでスケッチを動かし、左右クリック、ボタンのチャタリング、ドラッグ時のボタン出力、USB送信待ち、ホイール連打、D6での四方向スクロール、中立復帰、ドリフト補正を確認します。実機ではUSB書き込み後に中立停止、従来どおりの移動、各ボタン、D6長押しで四方向を確認してください。
+このフォルダーで `sh tests/run.sh` を実行します。模擬ADC・GPIO・USBでスケッチを動かし、浅い倒し込みから全倒しまでの移動量、斜め移動、中立停止、左右クリック、チャタリング、USB送信待ち、ホイール連打、D6での四方向スクロール、ドリフト補正を確認します。
+
+R36Sでは、小さなアイコンに合わせられるか、全倒しで画面を横断しやすいか、指を離した瞬間に止まるかを確認してください。
 
 参照: [Arduino-Pico USBスタック](https://arduino-pico.readthedocs.io/en/latest/usb.html)、[Arduino-Pico Mouse実装](https://github.com/earlephilhower/arduino-pico/blob/master/libraries/Mouse/src/Mouse.cpp)、[XIAO RP2350ピン定義](https://github.com/earlephilhower/arduino-pico/blob/master/variants/seeed_xiao_rp2350/pins_arduino.h)。

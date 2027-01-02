@@ -1,4 +1,4 @@
-// v0.4 | XIAO RP2350, Arduino-Pico, USB Stack: Pico SDK.
+// v0.5 | XIAO RP2350, Arduino-Pico, USB Stack: Pico SDK.
 #include <Arduino.h>
 #if !defined(ARDUINO_ARCH_RP2040) || defined(USE_TINYUSB) || defined(NO_USB)
 #error "Use XIAO RP2350 with the Arduino-Pico core and USB Stack: Pico SDK"
@@ -28,7 +28,11 @@ constexpr int Y_NEG_RANGE = 1000;
 constexpr int Y_POS_RANGE = 1000;
 constexpr float DEADZONE = 0.07f;
 constexpr float SPEED_CURVE = 2.5f;
-constexpr float MAX_STEP = 5.0f;  // HID counts per report
+// Match the R36S screen width on both axes to preserve diagonal angles.
+// Set POINTER_SCALE to 1.0f for the original Full HD speed.
+constexpr float POINTER_SCALE = 640.0f / 1920.0f;
+constexpr float MAX_STEP = 5.0f * POINTER_SCALE;  // HID counts per report
+static_assert(MAX_STEP > 0.0f && MAX_STEP <= 127.0f, "Invalid pointer speed for HID");
 constexpr float FILTER_ALPHA = 0.25f;
 constexpr uint32_t SAMPLE_MS = 1;
 constexpr uint32_t REPORT_MS = 8;
