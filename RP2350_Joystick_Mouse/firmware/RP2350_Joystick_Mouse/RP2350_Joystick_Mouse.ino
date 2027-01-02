@@ -1,4 +1,4 @@
-// v0.5 DIAG1 | XIAO RP2350, Arduino-Pico, USB Stack: Pico SDK.
+// v0.5 DIAG2 | XIAO RP2350, Arduino-Pico, USB Stack: Pico SDK.
 #include <Arduino.h>
 #if !defined(ARDUINO_ARCH_RP2040) || defined(USE_TINYUSB) || defined(NO_USB)
 #error "Use XIAO RP2350 with the Arduino-Pico core and USB Stack: Pico SDK"
@@ -36,7 +36,7 @@ static_assert(MAX_STEP > 0.0f && MAX_STEP <= 127.0f, "Invalid pointer speed for 
 constexpr float FILTER_ALPHA = 0.25f;
 constexpr uint32_t SAMPLE_MS = 1;
 constexpr uint32_t REPORT_MS = 8;
-int usb_hid_poll_interval = 2;  // Pico SDK USB endpoint polling interval (ms)
+int usb_hid_poll_interval = 8;  // Pico SDK USB endpoint polling interval (ms)
 constexpr uint32_t DEBUG_MS = 250;
 constexpr int CAL_SAMPLES = 256;
 constexpr int CAL_MAX_SPAN = 120;
@@ -201,7 +201,7 @@ void reportMovement(uint32_t now) {
 
 void printDebug() {
   if (!DEBUG_SERIAL || !Serial) return;
-  Serial.print("DIAG1 ms="); Serial.print(millis());
+  Serial.print("DIAG2 ms="); Serial.print(millis());
   Serial.print(" CAL="); Serial.print(calibrationOK ? "OK" : "FAIL");
   Serial.print(" X="); Serial.print(rawX);
   Serial.print(" Y="); Serial.print(rawY);
