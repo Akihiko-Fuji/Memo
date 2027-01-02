@@ -1,4 +1,4 @@
-// v0.5 | XIAO RP2350, Arduino-Pico, USB Stack: Pico SDK.
+// v0.5 DIAG1 | XIAO RP2350, Arduino-Pico, USB Stack: Pico SDK.
 #include <Arduino.h>
 #if !defined(ARDUINO_ARCH_RP2040) || defined(USE_TINYUSB) || defined(NO_USB)
 #error "Use XIAO RP2350 with the Arduino-Pico core and USB Stack: Pico SDK"
@@ -49,6 +49,14 @@ int pendingWheel = 0;
 bool scrollMode = false;
 bool waitForNeutral = false;
 
+// Cumulative since boot, including movement before opening the serial monitor.
+struct HidDiagnostics {
+  uint32_t attempts=0, queued=0, busy=0, rejected=0, lockMiss=0, maxWaitMs=0;
+  uint32_t pointerReports=0, scrollReports=0, suppressed=0;
+  int dx=0, dy=0;
+  uint8_t reportId=0;
+} diag;
+
 void beginMouse() {
   // Same descriptor/registration as Arduino-Pico Mouse, but expose its pan byte.
   USB.disconnect();
@@ -57,11 +65,25 @@ void beginMouse() {
 }
 
 bool sendMouse(uint8_t buttons, int dx, int dy, int wheel, int pan) {
+  ++diag.attempts;
+  if (dx || dy) ++diag.pointerReports;
+  if (wheel || pan) ++diag.scrollReports;
   CoreMutex lock(&USB.mutex);
-  if (!lock) return false;
+  if (!lock) { ++diag.lockMiss; return false; }
   tud_task();
-  const bool sent = USB.HIDReady() &&
-      tud_hid_mouse_report(USB.findHIDReportID(mouseHid), buttons, dx, dy, wheel, pan);
+  const uint32_t start = millis();
+  const bool ready = USB.HIDReady();
+  const uint32_t waited = millis() - start;
+  if (waited > diag.maxWaitMs) diag.maxWaitMs = waited;
+  bool sent = false;
+  if (ready) {
+    diag.reportId = USB.findHIDReportID(mouseHid);
+    sent = tud_hid_mouse_report(diag.reportId, buttons, dx, dy, wheel, pan);
+    if (sent) ++diag.queued;
+    else ++diag.rejected;
+  } else {
+    ++diag.busy;
+  }
   tud_task();
   return sent;
 }
@@ -163,6 +185,9 @@ void reportMovement(uint32_t now) {
     }
   }
 
+  diag.dx = dx;
+  diag.dy = dy;
+  if (!neutral && (pointerSuppressed || waitForNeutral)) ++diag.suppressed;
   const int wheel = pendingWheel + stickWheel;
   if (buttons != deliveredButtons || dx || dy || wheel || pan) {
     if (sendMouse(buttons, dx, dy, wheel, pan)) {
@@ -176,15 +201,29 @@ void reportMovement(uint32_t now) {
 
 void printDebug() {
   if (!DEBUG_SERIAL || !Serial) return;
-  Serial.print("X="); Serial.print(rawX);
+  Serial.print("DIAG1 ms="); Serial.print(millis());
+  Serial.print(" CAL="); Serial.print(calibrationOK ? "OK" : "FAIL");
+  Serial.print(" X="); Serial.print(rawX);
   Serial.print(" Y="); Serial.print(rawY);
   Serial.print(" CX="); Serial.print(centerX, 1);
   Serial.print(" CY="); Serial.print(centerY, 1);
-  Serial.print(" Xmin="); Serial.print(minX);
-  Serial.print(" Xmax="); Serial.print(maxX);
-  Serial.print(" Ymin="); Serial.print(minY);
-  Serial.print(" Ymax="); Serial.print(maxY);
-  Serial.print(" CAL="); Serial.println(calibrationOK ? "OK" : "FAIL");
+  Serial.print(" D2-6=");
+  for (int i=0; i<5; ++i) Serial.print((controls.raw >> i) & 1);
+  Serial.print(" held="); Serial.print(int(controls.held));
+  Serial.print(" scroll="); Serial.print(int(scrollMode));
+  Serial.print(" wait="); Serial.print(int(waitForNeutral));
+  Serial.print(" blocked="); Serial.print(diag.suppressed);
+  Serial.print(" dx="); Serial.print(diag.dx);
+  Serial.print(" dy="); Serial.print(diag.dy);
+  Serial.print(" move="); Serial.print(diag.pointerReports);
+  Serial.print(" wheel="); Serial.print(diag.scrollReports);
+  Serial.print(" try="); Serial.print(diag.attempts);
+  Serial.print(" id="); Serial.print(int(diag.reportId));
+  Serial.print(" queued="); Serial.print(diag.queued);
+  Serial.print(" notReady="); Serial.print(diag.busy);
+  Serial.print(" reject="); Serial.print(diag.rejected);
+  Serial.print(" lockMiss="); Serial.print(diag.lockMiss);
+  Serial.print(" maxWaitMs="); Serial.println(diag.maxWaitMs);
 }
 
 void setup() {

@@ -7,10 +7,11 @@ int pins[32], analog[32];
 uint32_t clockMs=0;
 SerialMock Serial;
 USBMock USB;
+bool rejectReport=false;
 struct Report {int b,x,y,w,p;};
 std::vector<Report> reports;
 bool tud_hid_mouse_report(uint8_t id,uint8_t b,int8_t x,int8_t y,int8_t w,int8_t p) {
-  assert(id==1); reports.push_back({b,x,y,w,p}); return true;
+  assert(id==1); if (rejectReport) return false; reports.push_back({b,x,y,w,p}); return true;
 }
 void run(unsigned ms) { for (unsigned i=0;i<ms;++i) loop(); }
 bool seen(int Report::*field, int sign) {
@@ -79,5 +80,13 @@ int main() {
 
   analog[A0]=2060;run(30020);assert(centerX>2048 && centerX<=2050.01);
   assert(reports.empty());
+  assert(diag.pointerReports && diag.scrollReports && diag.suppressed);
+  assert(diag.busy && diag.queued==diag.attempts-diag.busy);
+  assert(diag.reportId==1 && !diag.rejected && !diag.lockMiss);
+  rejectReport=true;
+  assert(!sendMouse(0,1,0,0,0) && diag.rejected==1);
+  USB.mutex=1;
+  assert(!sendMouse(0,1,0,0,0) && diag.lockMiss==1);
+  assert(diag.attempts==diag.queued+diag.busy+diag.rejected+diag.lockMiss);
   std::puts("PASS: full sketch: neutral, pointer, click debounce/drag/retry, wheel/auto-repeat/cancel, pan/vertical, release neutral gate, idle drift");
 }
