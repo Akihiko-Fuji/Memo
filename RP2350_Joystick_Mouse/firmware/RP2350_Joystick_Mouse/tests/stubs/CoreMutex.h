@@ -1,2 +1,6 @@
 #pragma once
-struct CoreMutex {explicit CoreMutex(int*) {} explicit operator bool() const {return true;}};
+struct CoreMutex {
+  bool acquired;
+  explicit CoreMutex(int* mutex): acquired(*mutex==0) {}
+  explicit operator bool() const {return acquired;}
+};
