@@ -83,6 +83,18 @@ int main() {
   assert(diag.pointerReports && diag.scrollReports && diag.suppressed);
   assert(diag.busy && diag.queued==diag.attempts-diag.busy);
   assert(diag.reportId==1 && !diag.rejected && !diag.lockMiss);
+  USB.ready=false;
+  analog[A0]=3500; run(32);  // settle the ADC filter
+  const auto before=diag.busy;
+  run(1000);
+  assert(diag.busy==before+125 && diag.usbDown==0 && reports.empty());
+  USB.online=false; run(80);
+  assert(diag.usbDown==10 && diag.maxSampleGapMs==1);
+  analog[A0]=2048; run(32);
+  USB.online=USB.ready=true; run(100);
+  assert(reports.empty()); // no stale motion on recovery
+  analog[A0]=3500; run(32);
+  assert(seen(&Report::x,+1));
   rejectReport=true;
   assert(!sendMouse(0,1,0,0,0) && diag.rejected==1);
   USB.mutex=1;

@@ -1,4 +1,4 @@
-// v0.5 DIAG2 | XIAO RP2350, Arduino-Pico, USB Stack: Pico SDK.
+// v0.5 DIAG3 | XIAO RP2350, Arduino-Pico, USB Stack: Pico SDK.
 #include <Arduino.h>
 #if !defined(ARDUINO_ARCH_RP2040) || defined(USE_TINYUSB) || defined(NO_USB)
 #error "Use XIAO RP2350 with the Arduino-Pico core and USB Stack: Pico SDK"
@@ -51,7 +51,7 @@ bool waitForNeutral = false;
 
 // Cumulative since boot, including movement before opening the serial monitor.
 struct HidDiagnostics {
-  uint32_t attempts=0, queued=0, busy=0, rejected=0, lockMiss=0, maxWaitMs=0;
+  uint32_t attempts=0, queued=0, busy=0, rejected=0, lockMiss=0, maxSampleGapMs=0, usbDown=0;
   uint32_t pointerReports=0, scrollReports=0, suppressed=0;
   int dx=0, dy=0;
   uint8_t reportId=0;
@@ -71,10 +71,9 @@ bool sendMouse(uint8_t buttons, int dx, int dy, int wheel, int pan) {
   CoreMutex lock(&USB.mutex);
   if (!lock) { ++diag.lockMiss; return false; }
   tud_task();
-  const uint32_t start = millis();
-  const bool ready = USB.HIDReady();
-  const uint32_t waited = millis() - start;
-  if (waited > diag.maxWaitMs) diag.maxWaitMs = waited;
+  // Check once per report. USB.HIDReady() can poll for 500 ms.
+  const bool online = tud_ready();
+  const bool ready = online && tud_hid_ready();
   bool sent = false;
   if (ready) {
     diag.reportId = USB.findHIDReportID(mouseHid);
@@ -83,6 +82,7 @@ bool sendMouse(uint8_t buttons, int dx, int dy, int wheel, int pan) {
     else ++diag.rejected;
   } else {
     ++diag.busy;
+    if (!online) ++diag.usbDown;
   }
   tud_task();
   return sent;
@@ -201,7 +201,7 @@ void reportMovement(uint32_t now) {
 
 void printDebug() {
   if (!DEBUG_SERIAL || !Serial) return;
-  Serial.print("DIAG2 ms="); Serial.print(millis());
+  Serial.print("DIAG3 ms="); Serial.print(millis());
   Serial.print(" CAL="); Serial.print(calibrationOK ? "OK" : "FAIL");
   Serial.print(" X="); Serial.print(rawX);
   Serial.print(" Y="); Serial.print(rawY);
@@ -223,7 +223,9 @@ void printDebug() {
   Serial.print(" notReady="); Serial.print(diag.busy);
   Serial.print(" reject="); Serial.print(diag.rejected);
   Serial.print(" lockMiss="); Serial.print(diag.lockMiss);
-  Serial.print(" maxWaitMs="); Serial.println(diag.maxWaitMs);
+  Serial.print(" usbDown="); Serial.print(diag.usbDown);
+  Serial.print(" hidBusy="); Serial.print(diag.busy - diag.usbDown);
+  Serial.print(" maxSampleGapMs="); Serial.println(diag.maxSampleGapMs);
 }
 
 void setup() {
@@ -241,6 +243,8 @@ void loop() {
   const uint32_t now = millis();
   controls.poll(now);
   if (now - lastSample >= SAMPLE_MS) {
+    const uint32_t gap = now - lastSample;
+    if (gap > diag.maxSampleGapMs) diag.maxSampleGapMs = gap;
     lastSample = now;
     sampleJoystick();
     if (calibrationOK) drift.update(now, rawX, rawY, controls.busy(), centerX, centerY);
